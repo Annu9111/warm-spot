@@ -78,6 +78,9 @@
   .chip{background:#eef4fc; border-radius:99px; padding:4px 11px; font-size:14px}
   .raw{margin:8px 0 12px; padding:10px 12px; background:#f4f7fb; border-radius:10px;
        color:#44556f; font-size:14px; font-style:italic}
+  .maplink{display:inline-block; margin:0 0 12px; font-size:14px; font-weight:600; color:var(--blue);
+           text-decoration:none; background:#eaf2ff; padding:6px 12px; border-radius:99px}
+  .maplink:hover{background:#d7e7ff}
   .foot{display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap}
   .meta{font-size:12px; color:var(--muted)}
   .ai{display:inline-block; font-size:11px; font-weight:700; padding:3px 9px; border-radius:99px;
@@ -101,7 +104,7 @@
 
   <div class="panel">
     <h2>📩 Paste a message</h2>
-    <p>English, Hindi or Hinglish. Amazon Nova Lite reads it and fills in the details.</p>
+    <p>English, Hindi or Hinglish. Amazon Nova Lite reads it and fills in the details. You can also paste a Google Maps pin link.</p>
     <textarea id="msg" placeholder="e.g. Station ke paas 4 log thand mein kaanp rahe hain, bachche bhi hain, kambal chahiye"></textarea>
     <div class="row">
       <button id="addBtn" class="primary" onclick="add()">Add need</button>
@@ -128,6 +131,9 @@ const EX = ["Station ke paas 4 log thand mein kaanp rahe hain, bachche bhi hain,
             "5 kids at Napier Town need jackets tonight",
             "2 people at bus stand need blankets"];
 let ei = 0;
+const CITY = 'Jabalpur';   // change to your city so map searches land in the right place
+const MAPS_URL = /https:\/\/(?:maps\.app\.goo\.gl|goo\.gl\/maps|www\.google\.com\/maps)[^\s]*/i;
+
 function example(){ document.getElementById('msg').value = EX[ei++ % EX.length]; }
 
 const ICON = {blanket:'🛏️', jacket:'🧥', sweater:'🧶', shawl:'🧣', socks:'🧦', cap:'🧢'};
@@ -223,6 +229,14 @@ async function load(){
     c.append(items_);
 
     c.append(el('div','raw','“'+n.raw+'”'));
+
+    // map button: exact pin if a Google Maps link was pasted, otherwise a search
+    const pin = (n.raw.match(MAPS_URL) || [])[0];
+    const href = pin || ('https://www.google.com/maps/search/?api=1&query=' +
+                 encodeURIComponent(n.location + (CITY ? ', ' + CITY : '')));
+    const a = el('a','maplink', pin ? '📍 Open exact pin' : '🗺️ Open in Maps');
+    a.href = href; a.target = '_blank'; a.rel = 'noopener';
+    c.append(a);
 
     const foot = el('div','foot');
     const meta = el('div','meta', (n.claimed_by ? `Claimed by ${n.claimed_by} · ` : '') + ago(n.created));
