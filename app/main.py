@@ -147,6 +147,20 @@ def deliver(need_id: str):
         raise
 
 
+@app.delete("/needs/{need_id}")
+def delete_need(need_id: str):
+    try:
+        table.delete_item(
+            Key={"id": need_id},
+            ConditionExpression=Attr("id").exists(),
+        )
+        return {"deleted": need_id}
+    except ClientError as e:
+        if e.response["Error"]["Code"] == "ConditionalCheckFailedException":
+            raise HTTPException(404, "This need no longer exists")
+        raise
+
+
 app.mount("/static", StaticFiles(directory="static"), name="static")
 
 
