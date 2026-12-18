@@ -2,15 +2,21 @@
 
 **Turn messy WhatsApp winter-drive messages into clear cards that volunteers can claim, so every blanket reaches someone who needs it tonight.**
 
-Built solo for **AWS Winter Hacks 2026** (WeMakeDevs × AWS Builder Center) by [Annu Soni](https://github.com/Annu9111).
+Built for **AWS Winter Hacks 2026** (WeMakeDevs × AWS Builder Center) by [Annu Soni](https://github.com/Annu9111).
 
-| | |
+| Link | URL |
 |---|---|
 | 🌐 **Live app** | http://13.236.77.220:8000 |
-| 🎥 **Demo video** | _add your video link here_ |
+| 🎥 **Demo video** | i will upload it later|
 | 💻 **Code** | https://github.com/Annu9111/warm-spot |
 
-![Warm Spot screenshot](docs/screenshot.png)
+---
+
+## 📸 Screenshots
+
+| 1. Paste a messy message | 2. Clear, claimable cards | 3. One tap to the place |
+|---|---|---|
+| ![Paste a message](docs/Screenshot_1.png) | ![Need cards](docs/Screenshot_2.png) | 
 
 ---
 
@@ -26,16 +32,30 @@ These messages cause three problems:
 2. **Double effort.** Two volunteers go to the same place while another place gets nobody.
 3. **No visibility.** Nobody can tell what is still open, who has taken it, or what has been delivered.
 
-**Who it's for:** the volunteer coordinator of a local winter drive, and the volunteers who take the deliveries.
+**Who it's for:** the coordinator of a local winter drive, and the volunteers who make the deliveries.
 
 ## ✅ What Warm Spot does
 
-1. **Paste a message** in English, Hindi or Hinglish.
+1. **Paste a message** in English, Hindi or Hinglish. You can also paste a Google Maps pin link.
 2. **Amazon Nova Lite on Bedrock** reads it and extracts the location, the number of people, the items needed and the urgency.
-3. **A card appears.** Urgent needs (children, elderly, tonight) are red and sorted to the top.
-4. **A volunteer claims it** with one click. Nobody else can claim the same card.
-5. **Mark delivered** when done. Live counters show Open, Claimed and Delivered.
-6. **Remove** a duplicate or wrong card with the ✕ button.
+3. **A card appears.** Urgent needs (children, elderly, tonight) are red, pulse gently and sort to the top.
+4. **🗺️ Open in Maps** takes a volunteer straight to the place. If the message had a Google Maps link, it opens the exact pin.
+5. **🙋 One volunteer claims it.** Nobody else can claim the same card (see "Safe claiming" below).
+6. **Mark delivered** when done. Live counters show Open, Claimed and Delivered.
+7. **✕ Remove** a duplicate or wrong card.
+
+## ⚡ Try it in 60 seconds
+
+1. Open http://13.236.77.220:8000
+2. Click **Try an example**, then **Add need**. A card appears in a second or two.
+3. Click **🙋 I'll take this**, enter a name, and the card turns blue.
+4. Click **Mark delivered**, and the card turns green and the counters update.
+5. Click **🗺️ Open in Maps** on any card to see the location.
+6. For the hard case, paste a Hinglish message: `Station ke paas 4 log thand mein kaanp rahe hain, bachche bhi hain, kambal chahiye`
+
+To see safe claiming, open the app in two browser windows and claim the same card in both. The second one gets *"Someone already claimed this"*.
+
+> The server runs on a small EC2 instance. If the link doesn't load, please check the demo video.
 
 ## 🏗️ Architecture
 
@@ -54,6 +74,8 @@ flowchart LR
         EC2 -->|"1. extract fields"| BR
         EC2 -->|"2. store / claim / deliver"| DDB
     end
+
+    V -. "Open in Maps (link only)" .-> GM["Google Maps"]
 ```
 
 ### How a request flows
@@ -61,7 +83,8 @@ flowchart LR
 1. The browser sends the message to `POST /needs`.
 2. FastAPI sends the text to **Bedrock (Nova Lite)** with a prompt that asks for strict JSON.
 3. The structured card is saved in **DynamoDB**.
-4. The page polls `GET /needs` every 10 seconds, so every volunteer sees the same live list.
+4. The page refreshes the list every 10 seconds, so every volunteer sees the same live data.
+5. The **Open in Maps** button is a plain link built in the browser, so it needs no API key, no server call and costs nothing.
 
 ### Safe claiming (the hard part)
 
@@ -105,6 +128,16 @@ It is multilingual, fast and very cheap (about $0.063 per million input tokens a
 
 If Bedrock fails (a timeout, a permission error or malformed output), a rule-based extractor takes over, so adding a need never breaks. Each card shows which one produced it: **✨ Nova Lite** or **rules**.
 
+## 🎯 How it meets the judging criteria
+
+| Criterion | How Warm Spot answers it |
+|---|---|
+| **Idea and impact** | One person, one moment: a coordinator drowning in WhatsApp messages on a cold night. It helps them see who needs what, and stops two volunteers going to the same place. |
+| **Built on AWS** | Bedrock for understanding, DynamoDB for state and atomic claims, EC2 + Elastic IP + IAM role for hosting. |
+| **Design and usability** | One text box and one button. Colour-coded urgency, live counters and plain-language labels. No login, no menus. A stranger can use it without instructions. |
+| **The execution** | The full loop works end to end: add, read, claim, deliver, remove. Safe under simultaneous claims, and it falls back if the AI fails. |
+| **The demo video** | Covers the problem, a live walkthrough, the two-window claim test and where AWS fits. |
+
 ## 🧩 Data model
 
 Each need is one item in DynamoDB (partition key `id`, a String):
@@ -145,7 +178,9 @@ warm-spot/
 ├── static/
 │   └── index.html       # Single-page UI (no build step, no frameworks)
 ├── docs/
-│   └── screenshot.png
+│   ├── Screenshot_1.png
+│   ├── Screenshot_2.png
+│   └── Screenshot_3.png
 ├── requirements.txt
 └── README.md
 ```
@@ -178,7 +213,7 @@ pip install -r requirements.txt
 uvicorn app.main:app --host 0.0.0.0 --port 8000
 ```
 
-Open http://localhost:8000. The region and model are set at the top of `app/main.py` (`REGION`, `MODEL_ID`).
+Open http://localhost:8000. The region and model are set at the top of `app/main.py` (`REGION`, `MODEL_ID`). The city used for map searches is the `CITY` constant at the top of the script in `static/index.html`.
 
 ## 🖥️ How I deployed it on AWS
 
@@ -215,16 +250,18 @@ sudo systemctl enable --now warmspot
 
 - **No credentials in code or in the repo.** The server uses an IAM role, so there are no access keys to leak.
 - **The UI never injects HTML.** All text, including pasted messages, is rendered with `textContent`, so a malicious message can't run scripts.
+- **Map links are restricted.** The "exact pin" button only accepts `https://` Google Maps links, so a pasted `javascript:` link can't become a clickable button.
 - **Input is validated.** Empty messages are rejected, and model output is parsed and sanitised (urgency is forced to `high` or `normal`, items are capped).
 
 **Known limitations (honest list):**
-- The app is served over plain HTTP, which is fine for a hackathon demo, but a real deployment would use HTTPS (CloudFront or a load balancer with an ACM certificate).
+- The app is served over plain HTTP, which is fine for a hackathon demo. A real deployment would use HTTPS (CloudFront or a load balancer with an ACM certificate). It is also why a "share my GPS location" button isn't included, since browsers only allow GPS on HTTPS pages.
 - Anyone with the link can claim and delete. A real deployment needs coordinator logins (for example with Amazon Cognito).
-- The IAM role uses the broad AWS-managed policies for speed. In production I would scope it to `dynamodb:*` on this one table and `bedrock:InvokeModel` on this one model.
+- The IAM role uses the broad AWS-managed policies for speed. In production I would scope it to this one table and this one model.
+- "Open in Maps" searches by the extracted place name, so vague places may need the exact pin link.
 
 ## 💰 Cost
 
-Everything here is pay-per-use or free-tier sized. DynamoDB is on-demand, Bedrock is billed per token, and a `t3.micro` is small. The only fixed cost is the public IPv4 address (EC2 and the Elastic IP). A zero-spend AWS Budget alerts me if costs appear.
+Everything here is pay-per-use or small. DynamoDB is on-demand, Bedrock is billed per token, and a `t3.micro` is small. The only fixed cost is the public IPv4 address (EC2 and the Elastic IP). A zero-spend AWS Budget alerts me if costs appear. The map button uses a plain Google Maps link, so it costs nothing.
 
 ## 🎓 What I learned (my first AWS project)
 
@@ -236,12 +273,14 @@ I had never used these AWS services before this hackathon. A few lessons:
 - **Public IPs change on restart.** My IP changed after one reboot, so I attached an **Elastic IP**.
 - **Always have a fallback for AI.** A model call can fail, so the rule-based extractor keeps the app working.
 - **Run production apps as services.** `systemd` keeps the app alive after the terminal closes.
+- **Check costs before building.** I looked up Bedrock and Location Service pricing first, and chose the cheapest option that solved the problem.
 
 ## 🗺️ What's next
 
 - 📱 WhatsApp integration (via the WhatsApp Business API) so messages arrive automatically
+- 🗺️ An embedded map of all open needs (Amazon Location Service)
+- 📍 "Share my GPS location" and photo of the spot (needs HTTPS and S3)
 - 🔑 Coordinator and volunteer logins with Amazon Cognito
-- 🗺️ A map view of open needs
 - 🔔 Notifications to nearby volunteers (Amazon SNS)
 - 🔒 HTTPS with CloudFront
 - 📊 A dashboard of needs met per area
