@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Warm Spot</title>
+<style>
+  body{font-family:system-ui,sans-serif;max-width:720px;margin:0 auto;padding:16px;background:#f4f7fb;color:#1a2433}
+  h1{margin:8px 0 0} .sub{color:#5a6b80;margin:4px 0 16px}
+  textarea{width:100%;height:110px;padding:12px;font-size:16px;border:2px solid #c9d5e3;border-radius:10px;box-sizing:border-box}
+  button{font-size:16px;padding:10px 16px;border:0;border-radius:8px;cursor:pointer}
+  .primary{background:#1f6feb;color:#fff} .ghost{background:#e3eaf3}
+  .row{display:flex;gap:8px;margin:10px 0 20px;flex-wrap:wrap}
+  .card{background:#fff;border-radius:12px;padding:14px;margin-bottom:12px;border-left:8px solid #8aa;box-shadow:0 1px 4px #0001}
+  .high{border-color:#e5484d} .normal{border-color:#f5a623} .claimed{border-color:#1f6feb} .delivered{border-color:#2e9e5b;opacity:.75}
+  .tag{display:inline-block;font-size:12px;padding:2px 8px;border-radius:99px;background:#eef;margin-right:6px}
+  .raw{color:#5a6b80;font-size:14px;margin:6px 0} .err{color:#c0392b}
+</style>
+</head>
+<body>
+<h1>🧣 Warm Spot</h1>
+<p class="sub">Paste a messy winter-drive message. We turn it into a clear card volunteers can claim.</p>
+
+<textarea id="msg" placeholder="e.g. 3 families near railway station no blankets, elderly also"></textarea>
+<div class="row">
+  <button class="primary" onclick="add()">Add need</button>
+  <button class="ghost" onclick="example()">Try an example</button>
+</div>
+<div id="err" class="err"></div>
+<div id="list"></div>
+
+<script>
+const EX = ["3 families near railway station no blankets, elderly also",
+            "5 kids at Napier Town need jackets tonight",
+            "2 people at bus stand need blankets"];
+let ei = 0;
+function example(){ document.getElementById('msg').value = EX[ei++ % EX.length]; }
+
+function el(tag, cls, text){
+  const e = document.createElement(tag);
+  if(cls) e.className = cls;
+  if(text !== undefined) e.textContent = text;
+  return e;
+}
+
+async function api(path, method, body){
+  const r = await fetch(path, {method, headers:{'Content-Type':'application/json'},
+    body: body ? JSON.stringify(body) : undefined});
+  const data = await r.json().catch(()=>({}));
+  if(!r.ok) throw new Error(data.detail || 'Something went wrong');
+  return data;
+}
+
+async function add(){
+  const t = document.getElementById('msg').value.trim();
+  if(!t) return;
+  try{ await api('/needs','POST',{text:t}); document.getElementById('msg').value=''; err(''); load(); }
+  catch(e){ err(e.message); }
+}
+async function claim(id){
+  const name = prompt('Your name?');
+  if(!name) return;
+  try{ await api(`/needs/${id}/claim`,'POST',{volunteer:name}); err(''); }
+  catch(e){ err(e.message); }
+  load();
+}
+async function deliver(id){
+  try{ await api(`/needs/${id}/deliver`,'POST'); err(''); }
+  catch(e){ err(e.message); }
+  load();
+}
+function err(m){ document.getElementById('err').textContent = m; }
+
+async function load(){
+  const items = await api('/needs','GET');
+  const list = document.getElementById('list');
+  list.replaceChildren();
+  if(!items.length){ list.append(el('p','sub','No needs yet. Add one above.')); return; }
+  for(const n of items){
+    const cls = n.status==='open' ? n.urgency : n.status;
+    const c = el('div','card '+cls);
+    c.append(el('strong','', `${n.people} people · ${n.location}`));
+    c.append(document.createElement('br'));
+    c.append(el('span','tag', n.urgency==='high' ? 'URGENT' : 'Normal'));
+    c.append(el('span','tag', n.status));
+    c.append(el('span','tag', (n.items||[]).join(', ')));
+    c.append(el('div','raw','“'+n.raw+'”'));
+    if(n.claimed_by) c.append(el('div','raw','Claimed by '+n.claimed_by));
+    if(n.status==='open'){ const b=el('button','primary','Claim'); b.onclick=()=>claim(n.id); c.append(b); }
+    if(n.status==='claimed'){ const b=el('button','primary','Mark delivered'); b.onclick=()=>deliver(n.id); c.append(b); }
+    list.append(c);
+  }
+}
+load(); setInterval(load, 10000);
+</script>
+</body>
+</html>
