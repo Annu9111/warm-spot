@@ -84,6 +84,7 @@ async function load(){
     c.append(el('span','tag', n.urgency==='high' ? 'URGENT' : 'Normal'));
     c.append(el('span','tag', n.status));
     c.append(el('span','tag', (n.items||[]).join(', ')));
+    c.append(el('span','tag', n.source==='bedrock' ? '✨ Nova Lite' : 'rules'));
     c.append(el('div','raw','“'+n.raw+'”'));
     if(n.claimed_by) c.append(el('div','raw','Claimed by '+n.claimed_by));
     if(n.status==='open'){ const b=el('button','primary','Claim'); b.onclick=()=>claim(n.id); c.append(b); }

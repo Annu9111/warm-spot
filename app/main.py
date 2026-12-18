@@ -1,7 +1,7 @@
+import json
 import re
 import uuid
 from datetime import datetime, timezone
-from typing import Optional
 
 import boto3
 from boto3.dynamodb.conditions import Attr
@@ -13,9 +13,11 @@ from pydantic import BaseModel
 
 REGION = "ap-southeast-2"
 TABLE = "WarmSpotNeeds"
+MODEL_ID = "amazon.nova-lite-v1:0"
 
 app = FastAPI(title="Warm Spot")
 table = boto3.resource("dynamodb", region_name=REGION).Table(TABLE)
+bedrock = boto3.client("bedrock-runtime", region_name=REGION)
 
 
 class MessageIn(BaseModel):
@@ -26,7 +28,10 @@ class ClaimIn(BaseModel):
     volunteer: str
 
 
+# ---------- Extraction ----------
+
 def extract(text: str) -> dict:
+    """Simple rule-based fallback, used if Bedrock fails."""
     t = text.lower()
     people = 1
     m = re.search(r"(\d+)\s*(families|family|people|persons|kids|children|elderly)", t)
@@ -43,6 +48,42 @@ def extract(text: str) -> dict:
     }
 
 
+PROMPT = """You read messy WhatsApp messages from winter blanket-drive volunteers in India (English, Hindi or Hinglish).
+Return ONLY a JSON object with these keys:
+"location": short place name (string),
+"people": number of people needing help (integer, 1 if unknown),
+"items": list of needed items from [blanket, jacket, sweater, shawl, socks, cap],
+"urgency": "high" if children, elderly, tonight, freezing or emergency is mentioned, else "normal".
+Message: """
+
+
+def extract_llm(text: str) -> dict:
+    """Amazon Bedrock (Nova Lite) extraction."""
+    resp = bedrock.converse(
+        modelId=MODEL_ID,
+        messages=[{"role": "user", "content": [{"text": PROMPT + text}]}],
+        inferenceConfig={"maxTokens": 200, "temperature": 0},
+    )
+    out = resp["output"]["message"]["content"][0]["text"]
+    d = json.loads(out[out.find("{"): out.rfind("}") + 1])
+    return {
+        "location": str(d.get("location") or "Unknown").strip().title(),
+        "people": int(d.get("people") or 1),
+        "items": [str(i).lower() for i in (d.get("items") or ["blanket"])][:5],
+        "urgency": "high" if d.get("urgency") == "high" else "normal",
+    }
+
+
+def smart_extract(text: str) -> dict:
+    try:
+        return {**extract_llm(text), "source": "bedrock"}
+    except Exception as e:
+        print("bedrock failed, using rules:", e)
+        return {**extract(text), "source": "rules"}
+
+
+# ---------- API ----------
+
 @app.get("/health")
 def health():
     return {"status": "ok", "app": "warm-spot"}
@@ -57,7 +98,7 @@ def add_need(msg: MessageIn):
         "raw": msg.text.strip(),
         "status": "open",
         "created": datetime.now(timezone.utc).isoformat(),
-        **extract(msg.text),
+        **smart_extract(msg.text),
     }
     table.put_item(Item=need)
     return need
