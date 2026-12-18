@@ -14,8 +14,8 @@ Built for **AWS Winter Hacks 2026** (WeMakeDevs × AWS Builder Center) by [Annu 
 
 ## 📸 Screenshots
 
-| 1. Paste a messy message | 2. Clear, claimable cards | 
-| ![Paste a message](docs/Screenshot_1.png) | ![Need cards](docs/Screenshot_2.png) | 
+
+ ![Paste a message](docs/Screenshot_1.png) | ![Need cards](docs/Screenshot_2.png) 
 
 ---
 
