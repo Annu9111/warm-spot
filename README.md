@@ -2,7 +2,7 @@
 
 **Turn messy WhatsApp winter-drive messages into clear cards that volunteers can claim, so every blanket reaches someone who needs it tonight.**
 
-Built for **AWS Winter Hacks 2026** (WeMakeDevs × AWS Builder Center) by [Annu Soni](https://github.com/Annu9111).
+Built for **AWS Winter Hacks 2026** (WeMakeDevs × AWS Builder Center).
 
 | Link | URL |
 |---|---|
