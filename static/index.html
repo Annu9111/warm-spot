@@ -3,38 +3,130 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Warm Spot</title>
+<title>Warm Spot · Winter drive helper</title>
 <style>
-  body{font-family:system-ui,sans-serif;max-width:720px;margin:0 auto;padding:16px;background:#f4f7fb;color:#1a2433}
-  h1{margin:8px 0 0} .sub{color:#5a6b80;margin:4px 0 16px}
-  textarea{width:100%;height:110px;padding:12px;font-size:16px;border:2px solid #c9d5e3;border-radius:10px;box-sizing:border-box}
-  button{font-size:16px;padding:10px 16px;border:0;border-radius:8px;cursor:pointer}
-  .primary{background:#1f6feb;color:#fff} .ghost{background:#e3eaf3}
-  .row{display:flex;gap:8px;margin:10px 0 20px;flex-wrap:wrap}
-  .card{background:#fff;border-radius:12px;padding:14px;margin-bottom:12px;border-left:8px solid #8aa;box-shadow:0 1px 4px #0001}
-  .high{border-color:#e5484d} .normal{border-color:#f5a623} .claimed{border-color:#1f6feb} .delivered{border-color:#2e9e5b;opacity:.75}
-  .tag{display:inline-block;font-size:12px;padding:2px 8px;border-radius:99px;background:#eef;margin-right:6px}
-  .raw{color:#5a6b80;font-size:14px;margin:6px 0} .err{color:#c0392b}
+  :root{
+    --night:#0a1a38; --night2:#173a68; --ice:#e8f4ff; --ink:#14233b; --muted:#5d6f88;
+    --red:#e5484d; --amber:#f5a623; --blue:#2f7bf6; --green:#2e9e5b; --warm:#ff9a3c;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; min-height:100vh; color:var(--ink);
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    background:linear-gradient(180deg,var(--night) 0%,var(--night2) 55%,#2b5a93 100%) fixed;
+  }
+  .wrap{max-width:760px; margin:0 auto; padding:28px 16px 60px; position:relative; z-index:1}
+
+  /* snow */
+  .flake{position:fixed; top:-10px; color:#fff; opacity:.8; pointer-events:none; z-index:0;
+         animation:fall linear infinite; user-select:none}
+  @keyframes fall{to{transform:translateY(105vh) translateX(30px) rotate(300deg)}}
+  @media (prefers-reduced-motion:reduce){.flake{display:none}}
+
+  /* hero */
+  .hero{text-align:center; color:#fff; padding:10px 0 22px}
+  .logo{font-size:54px; line-height:1; filter:drop-shadow(0 4px 10px #0006)}
+  h1{margin:8px 0 4px; font-size:38px; letter-spacing:.5px}
+  h1 span{color:var(--warm)}
+  .tag-line{margin:0 auto; max-width:520px; color:#cfe3ff; font-size:17px}
+
+  /* input card */
+  .panel{background:rgba(255,255,255,.96); border-radius:18px; padding:18px;
+         box-shadow:0 12px 40px #0006}
+  .panel h2{margin:0 0 4px; font-size:18px}
+  .panel p{margin:0 0 12px; color:var(--muted); font-size:14px}
+  textarea{
+    width:100%; height:110px; padding:14px; font-size:16px; font-family:inherit;
+    border:2px solid #cfdcee; border-radius:12px; resize:vertical; background:#f7fbff; color:var(--ink);
+  }
+  textarea:focus{outline:none; border-color:var(--blue); box-shadow:0 0 0 4px #2f7bf622}
+  .row{display:flex; gap:10px; margin-top:12px; flex-wrap:wrap}
+  button{font-size:16px; font-family:inherit; padding:11px 18px; border:0; border-radius:10px; cursor:pointer;
+         font-weight:600; transition:transform .08s, filter .15s}
+  button:hover{filter:brightness(1.07)} button:active{transform:scale(.97)}
+  button:disabled{opacity:.6; cursor:wait}
+  .primary{background:linear-gradient(135deg,#ff9a3c,#ff6a3c); color:#fff}
+  .blue{background:var(--blue); color:#fff}
+  .ghost{background:#e5eefa; color:var(--ink)}
+  .err{margin-top:10px; color:#c0392b; font-size:14px; min-height:18px}
+
+  /* stats */
+  .stats{display:flex; gap:10px; margin:26px 0 12px}
+  .stat{flex:1; background:rgba(255,255,255,.12); border:1px solid #ffffff2e; color:#fff;
+        border-radius:14px; padding:10px 6px; text-align:center; backdrop-filter:blur(6px)}
+  .stat b{display:block; font-size:26px}
+  .stat small{color:#cfe3ff; font-size:12px; letter-spacing:.6px; text-transform:uppercase}
+  .list-title{color:#fff; margin:6px 2px 10px; font-size:18px}
+
+  /* cards */
+  .card{background:#fff; border-radius:16px; padding:16px; margin-bottom:14px; position:relative;
+        border-left:8px solid #9ab; box-shadow:0 6px 22px #0004; animation:pop .35s ease}
+  @keyframes pop{from{opacity:0; transform:translateY(8px)}}
+  .card.high{border-color:var(--red)} .card.normal{border-color:var(--amber)}
+  .card.claimed{border-color:var(--blue)} .card.delivered{border-color:var(--green); opacity:.82}
+  .top{display:flex; justify-content:space-between; align-items:flex-start; gap:10px}
+  .title{font-size:19px; font-weight:700}
+  .who{color:var(--muted); font-size:14px; margin-top:2px}
+  .pill{font-size:12px; font-weight:700; padding:4px 10px; border-radius:99px; white-space:nowrap}
+  .pill.high{background:#ffe5e6; color:#b3262b; animation:pulse 1.6s infinite}
+  .pill.normal{background:#fff1d6; color:#9a6200}
+  .pill.claimed{background:#dfeaff; color:#1c55b8}
+  .pill.delivered{background:#dcf5e5; color:#1d7240}
+  @keyframes pulse{50%{box-shadow:0 0 0 6px #e5484d22}}
+  .items{margin:10px 0 6px; display:flex; gap:6px; flex-wrap:wrap}
+  .chip{background:#eef4fc; border-radius:99px; padding:4px 11px; font-size:14px}
+  .raw{margin:8px 0 12px; padding:10px 12px; background:#f4f7fb; border-radius:10px;
+       color:#44556f; font-size:14px; font-style:italic}
+  .foot{display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap}
+  .meta{font-size:12px; color:var(--muted)}
+  .ai{display:inline-block; font-size:11px; font-weight:700; padding:3px 9px; border-radius:99px;
+      background:linear-gradient(135deg,#6a5cff,#3ec6ff); color:#fff; margin-left:6px}
+  .empty{background:rgba(255,255,255,.1); color:#cfe3ff; border:1px dashed #ffffff55;
+         border-radius:16px; padding:30px; text-align:center}
+  footer{text-align:center; color:#9fbbe0; font-size:13px; margin-top:26px}
 </style>
 </head>
 <body>
-<h1>🧣 Warm Spot</h1>
-<p class="sub">Paste a messy winter-drive message. We turn it into a clear card volunteers can claim.</p>
+<div class="wrap">
 
-<textarea id="msg" placeholder="e.g. 3 families near railway station no blankets, elderly also"></textarea>
-<div class="row">
-  <button class="primary" onclick="add()">Add need</button>
-  <button class="ghost" onclick="example()">Try an example</button>
+  <div class="hero">
+    <div class="logo">🧣</div>
+    <h1>Warm <span>Spot</span></h1>
+    <p class="tag-line">Turn messy winter-drive messages into clear cards, so every blanket reaches someone who needs it tonight.</p>
+  </div>
+
+  <div class="panel">
+    <h2>📩 Paste a message</h2>
+    <p>English, Hindi or Hinglish. Amazon Nova Lite reads it and fills in the details.</p>
+    <textarea id="msg" placeholder="e.g. Station ke paas 4 log thand mein kaanp rahe hain, bachche bhi hain, kambal chahiye"></textarea>
+    <div class="row">
+      <button id="addBtn" class="primary" onclick="add()">Add need</button>
+      <button class="ghost" onclick="example()">Try an example</button>
+    </div>
+    <div id="err" class="err"></div>
+  </div>
+
+  <div class="stats">
+    <div class="stat"><b id="sOpen">0</b><small>Open</small></div>
+    <div class="stat"><b id="sClaimed">0</b><small>Claimed</small></div>
+    <div class="stat"><b id="sDone">0</b><small>Delivered</small></div>
+  </div>
+
+  <h3 class="list-title">❄️ Needs right now</h3>
+  <div id="list"></div>
+
+  <footer>Built for AWS Winter Hacks · FastAPI · Amazon Bedrock · DynamoDB · EC2</footer>
 </div>
-<div id="err" class="err"></div>
-<div id="list"></div>
 
 <script>
-const EX = ["3 families near railway station no blankets, elderly also",
+const EX = ["Station ke paas 4 log thand mein kaanp rahe hain, bachche bhi hain, kambal chahiye",
+            "3 families near railway station no blankets, elderly also",
             "5 kids at Napier Town need jackets tonight",
             "2 people at bus stand need blankets"];
 let ei = 0;
 function example(){ document.getElementById('msg').value = EX[ei++ % EX.length]; }
+
+const ICON = {blanket:'🛏️', jacket:'🧥', sweater:'🧶', shawl:'🧣', socks:'🧦', cap:'🧢'};
 
 function el(tag, cls, text){
   const e = document.createElement(tag);
@@ -50,12 +142,17 @@ async function api(path, method, body){
   if(!r.ok) throw new Error(data.detail || 'Something went wrong');
   return data;
 }
+function err(m){ document.getElementById('err').textContent = m; }
 
 async function add(){
-  const t = document.getElementById('msg').value.trim();
+  const box = document.getElementById('msg');
+  const btn = document.getElementById('addBtn');
+  const t = box.value.trim();
   if(!t) return;
-  try{ await api('/needs','POST',{text:t}); document.getElementById('msg').value=''; err(''); load(); }
+  btn.disabled = true; btn.textContent = 'Reading message…';
+  try{ await api('/needs','POST',{text:t}); box.value=''; err(''); await load(); }
   catch(e){ err(e.message); }
+  btn.disabled = false; btn.textContent = 'Add need';
 }
 async function claim(id){
   const name = prompt('Your name?');
@@ -69,29 +166,73 @@ async function deliver(id){
   catch(e){ err(e.message); }
   load();
 }
-function err(m){ document.getElementById('err').textContent = m; }
+
+function ago(iso){
+  const s = Math.max(1, Math.floor((Date.now() - new Date(iso)) / 1000));
+  if(s < 60) return 'just now';
+  if(s < 3600) return Math.floor(s/60) + ' min ago';
+  if(s < 86400) return Math.floor(s/3600) + ' h ago';
+  return Math.floor(s/86400) + ' d ago';
+}
 
 async function load(){
-  const items = await api('/needs','GET');
+  let items;
+  try{ items = await api('/needs','GET'); } catch(e){ return; }
   const list = document.getElementById('list');
   list.replaceChildren();
-  if(!items.length){ list.append(el('p','sub','No needs yet. Add one above.')); return; }
+
+  document.getElementById('sOpen').textContent = items.filter(n=>n.status==='open').length;
+  document.getElementById('sClaimed').textContent = items.filter(n=>n.status==='claimed').length;
+  document.getElementById('sDone').textContent = items.filter(n=>n.status==='delivered').length;
+
+  if(!items.length){
+    list.append(el('div','empty','No needs yet. Paste a message above and watch a card appear. ☃️'));
+    return;
+  }
+
   for(const n of items){
-    const cls = n.status==='open' ? n.urgency : n.status;
-    const c = el('div','card '+cls);
-    c.append(el('strong','', `${n.people} people · ${n.location}`));
-    c.append(document.createElement('br'));
-    c.append(el('span','tag', n.urgency==='high' ? 'URGENT' : 'Normal'));
-    c.append(el('span','tag', n.status));
-    c.append(el('span','tag', (n.items||[]).join(', ')));
-    c.append(el('span','tag', n.source==='bedrock' ? '✨ Nova Lite' : 'rules'));
+    const key = n.status==='open' ? n.urgency : n.status;
+    const c = el('div','card '+key);
+
+    const top = el('div','top');
+    const left = el('div');
+    left.append(el('div','title', `📍 ${n.location}`));
+    left.append(el('div','who', `${n.people} ${n.people===1 ? 'person' : 'people'} need help`));
+    top.append(left);
+    const label = {high:'🔥 URGENT', normal:'Normal', claimed:'🙋 Claimed', delivered:'✅ Delivered'}[key];
+    top.append(el('span','pill '+key, label));
+    c.append(top);
+
+    const items_ = el('div','items');
+    for(const it of (n.items||[])) items_.append(el('span','chip', `${ICON[it]||'🎁'} ${it}`));
+    c.append(items_);
+
     c.append(el('div','raw','“'+n.raw+'”'));
-    if(n.claimed_by) c.append(el('div','raw','Claimed by '+n.claimed_by));
-    if(n.status==='open'){ const b=el('button','primary','Claim'); b.onclick=()=>claim(n.id); c.append(b); }
-    if(n.status==='claimed'){ const b=el('button','primary','Mark delivered'); b.onclick=()=>deliver(n.id); c.append(b); }
+
+    const foot = el('div','foot');
+    const meta = el('div','meta', (n.claimed_by ? `Claimed by ${n.claimed_by} · ` : '') + ago(n.created));
+    if(n.source==='bedrock') meta.append(el('span','ai','✨ Nova Lite'));
+    foot.append(meta);
+    if(n.status==='open'){ const b=el('button','primary','🙋 I’ll take this'); b.onclick=()=>claim(n.id); foot.append(b); }
+    if(n.status==='claimed'){ const b=el('button','blue','Mark delivered'); b.onclick=()=>deliver(n.id); foot.append(b); }
+    c.append(foot);
+
     list.append(c);
   }
 }
+
+// snowfall
+for(let i=0;i<36;i++){
+  const f = document.createElement('div');
+  f.className = 'flake';
+  f.textContent = Math.random()<.7 ? '❄' : '•';
+  f.style.left = Math.random()*100 + 'vw';
+  f.style.fontSize = (10 + Math.random()*16) + 'px';
+  f.style.animationDuration = (9 + Math.random()*12) + 's';
+  f.style.animationDelay = (-Math.random()*20) + 's';
+  document.body.appendChild(f);
+}
+
 load(); setInterval(load, 10000);
 </script>
 </body>
