@@ -7,7 +7,7 @@ Built for **AWS Winter Hacks 2026** (WeMakeDevs × AWS Builder Center).
 | Link | URL |
 |---|---|
 | 🌐 **Live app** | http://13.236.77.220:8000 |
-| 🎥 **Demo video** | i will upload it later|
+| 🎥 **Demo video** | https://drive.google.com/file/d/1DtLwqN0IQsF-bKEYmP-3M-nejphg-evs/view?usp=sharing |
 | 💻 **Code** | https://github.com/Annu9111/warm-spot |
 
 ---
